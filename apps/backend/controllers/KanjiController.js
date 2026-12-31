@@ -1,8 +1,29 @@
 const Controller = require("./Controller");
 const JapaneseNlp = require("../lib/japanese");
+const JlptKanji = require("../lib/jlptKanji");
 const logger = require("../lib/logger");
 
 class KanjiController extends Controller {
+  /**
+   * List JLPT kanji (N1-N5), optionally filtered by level.
+   * @param {string} [level]
+   * @returns {Object[]}
+   */
+  static listKanji(level) {
+    if (level == null) return JlptKanji.listKanji();
+
+    const normalized = JlptKanji.normalizeLevel(level);
+    if (!normalized) {
+      throw Controller.sampleError(
+        "Invalid JLPT level; expected one of N1, N2, N3, N4, N5",
+        "Invalid JLPT level",
+        Controller.getStatusCodes()["Bad Request"]
+      );
+    }
+
+    return JlptKanji.listKanji(normalized);
+  }
+
   /**
    * Break a kanji into its component/radical tree with English meanings.
    * @param {string} kanji

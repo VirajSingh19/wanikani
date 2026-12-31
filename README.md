@@ -130,6 +130,7 @@ Expected layout:
     │   ├── .env / .env.example
     │   ├── JmdictFurigana.json
     │   ├── wanikani-extra-radicals.json
+    │   ├── jlpt-kanji.json        # committed JLPT N1-N5 kanji dataset
     │   ├── jmdict-eng-3.6.2.json
     │   ├── kanjidic2.xml.gz
     │   └── jmdict-simplified/     # generated automatically on first run
@@ -205,6 +206,42 @@ Request body fields:
 ```sh
 curl 'http://127.0.0.1:3000/api/v1/sentence/%E3%81%9D%E3%82%8C%E3%81%AF%E6%98%A8%E6%97%A5%E3%81%AE%E3%81%93%E3%81%A8%E3%81%A1%E3%82%83%E3%81%A3%E3%81%9F'
 ```
+
+**List JLPT kanji**
+
+```sh
+curl 'http://127.0.0.1:3000/api/v1/kanji'                 # all 2,211 kanji
+curl 'http://127.0.0.1:3000/api/v1/kanji?jlpt=N5'         # filter by level
+curl 'http://127.0.0.1:3000/api/v1/kanji/jlpt/N5'         # same, path form
+```
+
+Returns the standard envelope with `result` an array of JLPT kanji, ordered
+from N5 (easiest) to N1 (hardest), and by frequency within each level. The
+`jlpt` query/path value is `N1`–`N5` (case-insensitive); omitting it returns all
+levels. Counts per level: N5 = 79, N4 = 166, N3 = 367, N2 = 367, N1 = 1,232.
+
+Each entry contains:
+
+```json
+{
+  "kanji": "日",
+  "jlpt": "N5",
+  "strokes": 4,
+  "grade": 1,
+  "frequency": 1,
+  "meanings": ["Day", "Sun", "Japan", "Counter For Days"],
+  "readings": {
+    "on": ["にち", "じつ"],
+    "kun": ["ひ", "-び", "-か"]
+  },
+  "wanikaniLevel": 2
+}
+```
+
+Data comes from [davidluzgouveia/kanji-data](https://github.com/davidluzgouveia/kanji-data)
+(MIT; based on KANJIDIC and Tanos JLPT lists), bundled at
+`apps/backend/jlpt-kanji.json`. Invalid levels or unknown query parameters
+return `400`.
 
 **Break a kanji into radicals/components**
 

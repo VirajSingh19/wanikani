@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node node.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -11,6 +12,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "curtiz-japanese-nlp": "github:fasiha/curtiz-japanese-nlp"
+    "cors": "^2.8.6",
+    "curtiz-japanese-nlp": "github:fasiha/curtiz-japanese-nlp",
+    "express": "^4.22.3"
   }
 }

@@ -3,14 +3,9 @@
 A minimal Node.js project that analyzes Japanese sentences with
 [`curtiz-japanese-nlp`](https://github.com/fasiha/curtiz-japanese-nlp).
 
-`node.mjs` runs:
-
-```js
-curtiz.handleSentence('それは昨日のことちゃった')
-```
-
-and prints the full analysis (morphemes, bunsetsu/dependency parsing, furigana,
-dictionary hits, kanji info, etc.).
+`node.mjs` starts an Express API that exposes
+`curtiz.handleSentence()` over HTTP, returning the full analysis (morphemes,
+bunsetsu/dependency parsing, furigana, dictionary hits, kanji info, etc.).
 
 ## Prerequisites
 
@@ -61,7 +56,7 @@ From the project root:
 npm install
 ```
 
-This installs `curtiz-japanese-nlp` and its dependencies.
+This installs `curtiz-japanese-nlp`, Express, CORS, and their dependencies.
 
 ## Required data files
 
@@ -100,27 +95,58 @@ files are not meant to be committed.
 ## Run
 
 ```sh
+npm start
+# or
 node node.mjs
 ```
 
-The script works from any working directory:
+The server listens on `http://127.0.0.1:3000` by default. It works from any
+working directory:
 
 ```sh
 node /path/to/WaniKani/node.mjs
 ```
 
-It outputs a large JSON-like object. For example, to save it to a file:
+### API endpoints
+
+**Health check**
 
 ```sh
-node node.mjs > result.json
+curl http://127.0.0.1:3000/health
+# {"status":"ok"}
 ```
+
+**Analyze a sentence (POST)**
+
+```sh
+curl -X POST http://127.0.0.1:3000/api/v1/sentence \
+  -H 'Content-Type: application/json' \
+  -d '{"sentence":"それは昨日のことちゃった"}'
+```
+
+Request body fields:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sentence` | string | yes | Japanese sentence to analyze |
+| `overrides` | object | no | Morpheme literal → furigana overrides |
+| `nBest` | integer ≥ 1 | no | Number of MeCab parses to return (default `1`) |
+
+**Analyze a sentence (GET)**
+
+```sh
+curl 'http://127.0.0.1:3000/api/v1/sentence/%E3%81%9D%E3%82%8C%E3%81%AF%E6%98%A8%E6%97%A5%E3%81%AE%E3%81%93%E3%81%A8%E3%81%A1%E3%82%83%E3%81%A3%E3%81%9F'
+```
+
+Responses are JSON. Validation errors return `400` with
+`{ "error": "..." }`, and unknown routes return `404`.
 
 ### Optional environment variables
 
-`curtiz-japanese-nlp` supports overriding the default data paths:
-
 | Variable | Purpose | Default |
 | --- | --- | --- |
+| `PORT` | HTTP server port | `3000` |
+| `HOST` | HTTP server bind address | `127.0.0.1` |
 | `JMDICT_FURIGANA` | Path to `JmdictFurigana.json` | `JmdictFurigana.json` |
 | `JMDICT_SIMPLIFIED_JSON` | Path to `jmdict-eng-*.json` | Latest `jmdict-eng-*.json` in the project root |
 | `JMDICT_SIMPLIFIED_LEVELDB` | Directory for the LevelDB cache | `jmdict-simplified` |
@@ -128,7 +154,7 @@ node node.mjs > result.json
 Example:
 
 ```sh
-JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json node node.mjs
+PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json npm start
 ```
 
 ## Troubleshooting

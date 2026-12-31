@@ -8,5 +8,8 @@
     "backend": "pnpm --filter @wanikani/backend start",
     "be:dev": "pnpm --filter @wanikani/backend dev",
     "sync:bruno": "pnpm --filter @wanikani/backend sync:bruno"
+  },
+  "dependencies": {
+    "pnpm": "^12.31.0"
   }
 }

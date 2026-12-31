@@ -607,3 +607,7 @@ PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json pnpm start
 - **Cache seems corrupted** — stop any running process, delete the
   `apps/backend/jmdict-simplified/` directory, and rerun `pnpm start` to
   rebuild it.
+
+
+
+I want to create a japanese kanji learning web app, it should have google login, and the kanji's should be organized by JLPT levels, this app should be helpful in making people learn the kanji based on their jlpt levels and it can disect the kanji into it's components and radical and variants and will have a memory trick in english to relate to kanji and an svg animation for the memory trick for the kanji and radicals and users can add their own interpretation and request ai to generate the svg animation based on their own interpretation which other users can see and react to and upvote with a daily streak tracker and leaderboards for the ultimate kanji learning experience it will also have a profile page showing detailed learning stats and achievements. and all the features from wanikani app

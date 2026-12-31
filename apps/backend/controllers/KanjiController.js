@@ -26,11 +26,24 @@ class KanjiController extends Controller {
   }
 
   /**
-   * List all 214 Kangxi radicals with their English meanings.
-   * @returns {Object[]}
+   * List all 214 Kangxi radicals, optionally enriched, filtered and paginated.
+   * @param {Object} [options]
+   * @returns {{result: Object[], meta: Object}}
    */
-  static listRadicals() {
-    return KangxiRadicals.listRadicals();
+  static listRadicals(options = {}) {
+    if (
+      options.minStrokes != null &&
+      options.maxStrokes != null &&
+      options.minStrokes > options.maxStrokes
+    ) {
+      throw Controller.sampleError(
+        "`minStrokes` must be less than or equal to `maxStrokes`",
+        "Invalid strokes range",
+        Controller.getStatusCodes()["Bad Request"]
+      );
+    }
+
+    return KangxiRadicals.queryRadicals(options);
   }
 
   /**

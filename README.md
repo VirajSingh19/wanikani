@@ -3,7 +3,8 @@
 A minimal Node.js project that analyzes Japanese sentences with
 [`curtiz-japanese-nlp`](https://github.com/fasiha/curtiz-japanese-nlp).
 
-`node.mjs` starts an Express API that exposes
+The Express API is structured using an Express boilerplate layout (`app.js`,
+auto-loaded `api/routes`, `controllers`, `lib`, and `startup`) and exposes
 `curtiz.handleSentence()` over HTTP, returning the full analysis (morphemes,
 bunsetsu/dependency parsing, furigana, dictionary hits, kanji info, etc.).
 
@@ -56,13 +57,14 @@ From the project root:
 npm install
 ```
 
-This installs `curtiz-japanese-nlp`, Express, CORS, and their dependencies.
+This installs `curtiz-japanese-nlp`, Express, CORS, AJV, Lodash, Winston,
+dotenv, and their dependencies.
 
 ## Required data files
 
-`curtiz-japanese-nlp` expects these files in the project root (they are read
-relative to the script's directory because `node.mjs` changes into its own
-directory before loading the package):
+`curtiz-japanese-nlp` expects these files in the project root (paths are
+resolved relative to the project root because `app.js` and `lib/japanese.js`
+change into the project directory before loading the package):
 
 1. **JMdict-Simplified** — download `jmdict-eng-*.json` from the
    [JMdict-Simplified releases](https://github.com/scriptin/jmdict-simplified/releases)
@@ -79,12 +81,35 @@ Expected layout:
 
 ```text
 .
-├── node.mjs
+├── app.js                         # Express app entry point
+├── api/
+│   ├── app.js                     # Auto-loads route files
+│   └── routes/v1/
+│       ├── sentence/get.js        # GET  /api/v1/sentence/:sentence
+│       ├── sentence/post.js       # POST /api/v1/sentence
+│       └── kanji/radicals/get.js  # GET  /api/v1/kanji/:kanji/radicals
+├── controllers/
+│   ├── Controller.js
+│   ├── JapaneseController.js
+│   └── KanjiController.js
+├── lib/
+│   ├── japanese.js                # Curtiz/KANJIDIC data + NLP helpers
+│   ├── routeUtil.js               # AJV validation + response helper
+│   ├── response.js
+│   ├── errorHandler.js
+│   ├── ApiError.js
+│   ├── addFormat.js
+│   └── logger.js
+├── startup/
+│   ├── index.js
+│   └── initNlp.js                 # Loads/validates NLP data on startup
+├── .env / .env.example
 ├── JmdictFurigana.json
+├── wanikani-extra-radicals.json
 ├── jmdict-eng-3.6.2.json
 ├── kanjidic2.xml.gz
 ├── node_modules/
-└── jmdict-simplified/        # generated automatically on first run
+└── jmdict-simplified/             # generated automatically on first run
 ```
 
 On the first run, `curtiz-japanese-nlp` builds a LevelDB cache in
@@ -94,17 +119,25 @@ files are not meant to be committed.
 
 ## Run
 
+Copy/configure `.env` if needed:
+
+```sh
+cp .env.example .env
+```
+
+Then start the server:
+
 ```sh
 npm start
 # or
-node node.mjs
+node app.js
 ```
 
 The server listens on `http://127.0.0.1:3000` by default. It works from any
 working directory:
 
 ```sh
-node /path/to/WaniKani/node.mjs
+node /path/to/WaniKani/app.js
 ```
 
 ### API endpoints
@@ -149,19 +182,23 @@ Response:
 
 ```json
 {
-  "kanji": "私",
-  "decomposition": {
-    "character": "私",
-    "meaning": "private; I; me",
-    "components": [
-      { "character": "禾", "meaning": "grain", "components": [] },
-      { "character": "ム", "meaning": "katakana MU", "components": [] }
+  "isError": false,
+  "detail": "",
+  "result": {
+    "kanji": "私",
+    "decomposition": {
+      "character": "私",
+      "meaning": "private; I; me",
+      "components": [
+        { "character": "禾", "meaning": "grain", "components": [] },
+        { "character": "ム", "meaning": "katakana MU", "components": [] }
+      ]
+    },
+    "radicals": [
+      { "character": "禾", "meaning": "grain" },
+      { "character": "ム", "meaning": "katakana MU" }
     ]
-  },
-  "radicals": [
-    { "character": "禾", "meaning": "grain" },
-    { "character": "ム", "meaning": "katakana MU" }
-  ]
+  }
 }
 ```
 
@@ -174,10 +211,22 @@ for WaniKani radicals not present in KANJIDIC2. Unknown kanji return `404`.
 Note that this is a component decomposition, not the traditional 214 Kangxi
 radical number.
 
-Responses are JSON. Validation errors return `400` with
-`{ "error": "..." }`, and unknown routes return `404`.
+All `/api/*` responses use the boilerplate envelope:
+
+```json
+{ "isError": false, "detail": "", "result": ... }
+```
+
+Validation errors return `400`, unknown kanji return `404`, and errors are
+returned as:
+
+```json
+{ "isError": true, "detail": "...", "result": "...", "status": 400 }
+```
 
 ### Optional environment variables
+
+`.env` is loaded automatically from the project root (see `.env.example`).
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -204,10 +253,10 @@ PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json npm start
   `$HOME/.local/bin` to `PATH` after installing it.
 - **`Error [OpenError]: IO error: lock jmdict-simplified/LOCK: Resource
   temporarily unavailable`** — LevelDB only allows one process to open the
-  database at a time. Wait for the other `node.mjs` / Curtiz server process to
-  finish, or stop it, then retry.
+  database at a time. Wait for the other server process to finish/stop, then
+  retry.
 - **First run appears to hang after printing `... entries written`** — it is
-  building the `jmdict-simplified/` cache. Let it finish; subsequent runs are
-  fast.
+  building the `jmdict-simplified/` cache during startup. Let it finish;
+  subsequent runs are fast.
 - **Cache seems corrupted** — stop any running process, delete the
-  `jmdict-simplified/` directory, and rerun `node node.mjs` to rebuild it.
+  `jmdict-simplified/` directory, and rerun `npm start` to rebuild it.

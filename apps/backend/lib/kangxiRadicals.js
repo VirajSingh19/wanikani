@@ -175,15 +175,30 @@ function getUsageIndex() {
     kanjiByRadical.get(number).add(kanji);
   }
 
+  function collectIdsLeafPositions(node) {
+    if (!node) return;
+    if (!node.operator) {
+      return;
+    }
+    const operator = Kangxi.IDS_OPERATORS[node.operator];
+    if (!operator) return;
+    node.children.forEach((child, index) => {
+      const position = operator.positions[index] || null;
+      if (child.operator) {
+        collectIdsLeafPositions(child);
+      } else if (child.character && position) {
+        addPositionCount(child.character, position);
+      }
+    });
+  }
+
   for (const kanji of Object.keys(kanjiGraph)) {
     const idsInfo = Kangxi.getIdsInfo(kanji);
     const positionMap = idsInfo?.positions || null;
 
-    if (positionMap) {
-      for (const [character, positions] of positionMap.entries()) {
-        for (const position of positions) addPositionCount(character, position);
-      }
-    }
+    // Use the actual IDS leaves (not the alias-expanded position map) so a
+    // variant like 亻 only records positions where 亻 itself occurs.
+    collectIdsLeafPositions(idsInfo?.parsed);
 
     // Include the kanji itself when it is the canonical radical glyph.
     const rootMatch = Kangxi.getKangxiMatch(kanji);
@@ -344,13 +359,13 @@ function buildStats(radical) {
   const usage = getUsageIndex();
   const usingKanji = usage.kanjiByRadical.get(number) || new Set();
 
-  const jlptBreakdown = {};
+  const jlptCounts = {};
   let earliestWanikaniLevel = null;
   for (const kanji of usingKanji) {
     const entry = JlptKanji.getKanji(kanji);
     if (!entry) continue;
     if (entry.jlpt) {
-      jlptBreakdown[entry.jlpt] = (jlptBreakdown[entry.jlpt] || 0) + 1;
+      jlptCounts[entry.jlpt] = (jlptCounts[entry.jlpt] || 0) + 1;
     }
     if (
       entry.wanikaniLevel != null &&
@@ -359,6 +374,10 @@ function buildStats(radical) {
     ) {
       earliestWanikaniLevel = entry.wanikaniLevel;
     }
+  }
+  const jlptBreakdown = {};
+  for (const level of JlptKanji.LEVELS) {
+    if (jlptCounts[level]) jlptBreakdown[level] = jlptCounts[level];
   }
 
   const topKanji = [...usingKanji]
@@ -396,7 +415,11 @@ function matchesSearch(radical, query) {
 function matchesStrokes(radical, options) {
   const strokes = radical.strokes;
   if (strokes == null) {
-    return options.strokes == null && options.minStrokes == null && options.maxStrokes == null;
+    return (
+      options.strokes == null &&
+      options.minStrokes == null &&
+      options.maxStrokes == null
+    );
   }
   if (options.strokes != null && strokes !== options.strokes) return false;
   if (options.minStrokes != null && strokes < options.minStrokes) return false;

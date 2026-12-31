@@ -6,3 +6,10 @@ logfile.log
 jdepp-2022-03-18
 
 jmdict-simplified
+
+# Downloaded dictionary data files (see README)
+jmdict-eng-*.json
+JmdictFurigana.json
+kanjidic2.xml
+
+.DS_Store

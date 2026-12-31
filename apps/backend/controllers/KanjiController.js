@@ -1,6 +1,7 @@
 const Controller = require("./Controller");
 const JapaneseNlp = require("../lib/japanese");
 const JlptKanji = require("../lib/jlptKanji");
+const KangxiRadicals = require("../lib/kangxiRadicals");
 const logger = require("../lib/logger");
 
 class KanjiController extends Controller {
@@ -25,11 +26,23 @@ class KanjiController extends Controller {
   }
 
   /**
+   * List all 214 Kangxi radicals with their English meanings.
+   * @returns {Object[]}
+   */
+  static listRadicals() {
+    return KangxiRadicals.listRadicals();
+  }
+
+  /**
    * Break a kanji into its component/radical tree with English meanings.
    * @param {string} kanji
+   * @param {Object} [options]
+   * @param {number} [options.depth]
+   * @param {string[]} [options.include]
+   * @param {boolean} [options.flat]
    * @returns {Promise<Object>}
    */
-  static async getRadicals(kanji) {
+  static async getRadicals(kanji, options = {}) {
     if ([...kanji].length !== 1) {
       throw Controller.sampleError(
         "`kanji` must be a single character",
@@ -39,7 +52,7 @@ class KanjiController extends Controller {
     }
 
     try {
-      const result = await JapaneseNlp.getKanjiRadicals(kanji);
+      const result = await JapaneseNlp.getKanjiRadicals(kanji, options);
       if (!result) {
         throw Controller.sampleError(
           `No decomposition data available for "${kanji}"`,

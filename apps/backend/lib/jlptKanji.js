@@ -4,6 +4,7 @@ const data = require("../jlpt-kanji.json");
 const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
 
 const allKanji = LEVELS.flatMap((level) => data.levels[level] || []);
+const kanjiByCharacter = new Map(allKanji.map((entry) => [entry.kanji, entry]));
 
 function normalizeLevel(level) {
   if (typeof level !== "string") return null;
@@ -22,8 +23,18 @@ function listKanji(level) {
   return normalized ? data.levels[normalized] || [] : [];
 }
 
+/**
+ * Look up a single kanji entry by character.
+ * @param {string} character
+ * @returns {Object|undefined}
+ */
+function getKanji(character) {
+  return kanjiByCharacter.get(character);
+}
+
 module.exports = {
   LEVELS,
   normalizeLevel,
   listKanji,
+  getKanji,
 };

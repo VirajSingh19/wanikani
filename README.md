@@ -109,15 +109,19 @@ Expected layout:
     │   ├── api/
     │   │   ├── app.js             # Auto-loads route files
     │   │   └── routes/v1/
-    │   │       ├── sentence/get.js        # GET  /api/v1/sentence/:sentence
-    │   │       ├── sentence/post.js       # POST /api/v1/sentence
-    │   │       └── kanji/radicals/get.js  # GET  /api/v1/kanji/:kanji/radicals
+    │   │       ├── sentence/get.js                # GET  /api/v1/sentence/:sentence
+    │   │       ├── sentence/post.js               # POST /api/v1/sentence
+    │   │       ├── kanji/radicals-list/get.js     # GET  /api/v1/kanji/radicals
+    │   │       └── kanji/radicals/get.js          # GET  /api/v1/kanji/:kanji/radicals
     │   ├── controllers/
     │   │   ├── Controller.js
     │   │   ├── JapaneseController.js
     │   │   └── KanjiController.js
     │   ├── lib/
     │   │   ├── japanese.js        # Curtiz/KANJIDIC data + NLP helpers
+    │   │   ├── jlptKanji.js       # JLPT kanji dataset loader
+    │   │   ├── kangxiRadicals.js  # Kangxi radical list loader
+    │   │   ├── kanjiRadicals.js   # Kangxi variants + IDS structure parser
     │   │   ├── routeUtil.js       # AJV validation + response helper
     │   │   ├── response.js
     │   │   ├── errorHandler.js
@@ -133,6 +137,8 @@ Expected layout:
     │   ├── .env / .env.example
     │   ├── JmdictFurigana.json
     │   ├── wanikani-extra-radicals.json
+    │   ├── kangxi-radicals.json   # committed 214 Kangxi radicals dataset
+    │   ├── kanji-ids.json         # committed IDS structures for graph kanji
     │   ├── jlpt-kanji.json        # committed JLPT N1-N5 kanji dataset
     │   ├── jmdict-eng-3.6.2.json
     │   ├── kanjidic2.xml.gz
@@ -266,14 +272,48 @@ Data comes from [davidluzgouveia/kanji-data](https://github.com/davidluzgouveia/
 `apps/backend/jlpt-kanji.json`. Invalid levels or unknown query parameters
 return `400`.
 
+**List all radicals**
+
+```sh
+curl 'http://127.0.0.1:3000/api/v1/kanji/radicals'
+```
+
+Returns the standard envelope with `result` an array of all 214 traditional
+Kangxi radicals ordered by their canonical number. Each entry contains:
+
+```json
+{
+  "number": 1,
+  "character": "一",
+  "meaning": "one"
+}
+```
+
+The dataset is bundled at `apps/backend/kangxi-radicals.json` from the
+[KanjiTest.Online radicals dataset](https://kanjitest.online/api/radicals.json)
+(MIT license). It also stores readings, stroke counts, variants, examples, and
+short descriptions used by the enriched kanji radicals endpoint.
+
 **Break a kanji into radicals/components**
 
 ```sh
 curl 'http://127.0.0.1:3000/api/v1/kanji/%E8%AA%9E/radicals'   # 語
 curl 'http://127.0.0.1:3000/api/v1/kanji/%E7%A7%81/radicals'   # 私
+
+# Request options
+curl 'http://127.0.0.1:3000/api/v1/kanji/%E8%AA%9E/radicals?depth=1'
+curl 'http://127.0.0.1:3000/api/v1/kanji/%E8%AA%9E/radicals?flat=true&include=kanji,kangxi,explanation'
 ```
 
-Response:
+Query options:
+
+| Option | Values | Description |
+| --- | --- | --- |
+| `depth` | positive integer | Maximum decomposition depth. Omit for the full tree. Truncated nodes are marked `truncated: true`. |
+| `include` | comma-separated `kanji`, `kangxi`, `explanation`, `examples` | Optional sections to include. When omitted, all four are returned. |
+| `flat` | `true`/`false` or `1`/`0` | Return a flat `components` array instead of the nested `decomposition` tree. |
+
+Response (abridged for `私`):
 
 ```json
 {
@@ -281,30 +321,124 @@ Response:
   "detail": "",
   "result": {
     "kanji": "私",
+    "composition": "left-right",
+    "ids": "⿰禾厶",
+    "radicals": [
+      {
+        "character": "禾",
+        "meaning": "grain",
+        "type": "radical",
+        "position": "left",
+        "canonicalForm": "禾",
+        "kangxiRadicalNumber": 115,
+        "depth": 1,
+        "path": ["私", "禾"],
+        "childCount": 0,
+        "isTerminal": true,
+        "components": []
+      },
+      {
+        "character": "ム",
+        "meaning": "katakana MU",
+        "type": "radical",
+        "position": "right",
+        "canonicalForm": "厶",
+        "variantOf": "厶",
+        "kangxiRadicalNumber": 28,
+        "depth": 1,
+        "path": ["私", "ム"],
+        "childCount": 0,
+        "isTerminal": true,
+        "components": []
+      }
+    ],
+    "warnings": [],
+    "unknownComponents": [],
+    "kanjiInfo": {
+      "character": "私",
+      "meanings": ["Private", "I", "Me"],
+      "readings": {
+        "on": ["し"],
+        "kun": ["わたくし", "わたし"],
+        "nanori": []
+      },
+      "strokes": 7,
+      "grade": 6,
+      "frequency": 242,
+      "jlpt": "N4",
+      "wanikaniLevel": 6,
+      "isJoyo": true,
+      "isJinmeiyo": false
+    },
+    "kangxiRadical": {
+      "number": 115,
+      "character": "禾",
+      "meaning": "grain",
+      "reading": "いね",
+      "strokes": 5,
+      "variants": [],
+      "examples": ["禾", "秋", "科"],
+      "description": "A stalk of grain. 秋 (autumn) = grain + fire (burning fields). 科 (department/science)."
+    },
+    "explanation": "私 = 禾 (grain, left) + ム (katakana MU, right)",
+    "examples": {
+      "words": [
+        {
+          "word": "私",
+          "reading": "わたし",
+          "meanings": ["I", "me"],
+          "common": true
+        }
+      ]
+    },
+    "source": {
+      "decomposition": "Wanikani kanji component graph (curtiz-japanese-nlp), updated ...",
+      "kanjiInfo": "jlpt-kanji.json (davidluzgouveia/kanji-data: KANJIDIC + Tanos JLPT) and KANJIDIC2",
+      "kangxiRadicals": "KanjiTest.Online radicals dataset (https://kanjitest.online/api/radicals.json) (MIT license)",
+      "structure": "cjkvi-ids ids.txt (https://github.com/cjkvi/cjkvi-ids), derived from CHISE project IDS data (CHISE project / GPLv2)"
+    },
+    "meta": {
+      "decompositionDataUpdatedAt": "2020-09-04T19:43:40.730379Z",
+      "kangxiRadicalsTotal": 214,
+      "idsEntriesTotal": 2187
+    },
     "decomposition": {
       "character": "私",
       "meaning": "private; I; me",
-      "components": [
-        { "character": "禾", "meaning": "grain", "components": [] },
-        { "character": "ム", "meaning": "katakana MU", "components": [] }
-      ]
-    },
-    "radicals": [
-      { "character": "禾", "meaning": "grain" },
-      { "character": "ム", "meaning": "katakana MU" }
-    ]
+      "type": "kanji",
+      "position": null,
+      "depth": 0,
+      "path": ["私"],
+      "childCount": 2,
+      "isTerminal": false,
+      "components": ["..."]
+    }
   }
 }
 ```
 
-This uses the WaniKani component graph bundled with `curtiz-japanese-nlp`
-(~2,055 kanji). It returns a nested decomposition tree with English meanings
-for every node, plus a flattened list of terminal components/radicals. Meanings
-come from `kanjidic2.xml.gz`, supplemented by `wanikani-extra-radicals.json`
-(from [fasiha/obsidian-japanese-quizzer](https://github.com/fasiha/obsidian-japanese-quizzer))
-for WaniKani radicals not present in KANJIDIC2. Unknown kanji return `404`.
-Note that this is a component decomposition, not the traditional 214 Kangxi
-radical number.
+The decomposition comes from the WaniKani component graph bundled with
+`curtiz-japanese-nlp` (~2,055 kanji). Each node includes its English meaning,
+`type` (`kanji`, `component`, or `radical`), component `position` from IDS
+structure data (`left`, `right`, `top`, `bottom`, `outer`, `inner`, etc.),
+`depth`, `path`, `childCount`, `isTerminal`, and child `components`. Repeated
+components such as 木 in 林 include a `positions` array (`["left", "right"]`).
+Nodes that map to a traditional Kangxi radical include `canonicalForm`,
+`variants`, `variantOf` (for variants such as 氵 → 水, 忄 → 心, 讠 → 言,
+扌 → 手, and 阝 → 阜/邑), and `kangxiRadicalNumber`. When `examples` is
+included, component nodes also get an `examples` array of kanji using that
+component.
+
+The `kangxiRadical` field is the kanji's classical Kangxi radical from
+KANJIDIC2, distinct from the WaniKani component decomposition. Meanings come
+from KANJIDIC2 via `kanjidic2.xml.gz`, supplemented by
+`wanikani-extra-radicals.json` (from
+[fasiha/obsidian-japanese-quizzer](https://github.com/fasiha/obsidian-japanese-quizzer))
+and the bundled Kangxi radical dataset for WaniKani components not present in
+KANJIDIC2. Structure/positions use the filtered cjkvi-ids subset in
+`apps/backend/kanji-ids.json`. `warnings` and `unknownComponents` flag missing
+meanings, missing IDS data, or missing classical radical data. Unknown kanji
+return `404`.
 
 All `/api/*` responses use the boilerplate envelope:
 

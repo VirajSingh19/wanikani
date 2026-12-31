@@ -91,10 +91,38 @@ const ENDPOINT_METADATA = {
     name: "List JLPT kanji by level",
     params: [{ name: "level", value: "N5", type: "path" }],
   },
+  "GET /api/v1/kanji/radicals": {
+    file: "kanji-radicals-list.yml",
+    name: "List Kangxi radicals",
+  },
   "GET /api/v1/kanji/:kanji/radicals": {
     file: "kanji-radicals.yml",
     name: "Kanji radicals",
-    params: [{ name: "kanji", value: "語", type: "path" }],
+    params: [
+      { name: "kanji", value: "語", type: "path" },
+      {
+        name: "depth",
+        value: "1",
+        type: "query",
+        disabled: true,
+        description: "Maximum decomposition depth (positive integer)",
+      },
+      {
+        name: "include",
+        value: "kanji,kangxi,explanation,examples",
+        type: "query",
+        disabled: true,
+        description:
+          "Comma-separated optional sections: kanji, kangxi, explanation, examples",
+      },
+      {
+        name: "flat",
+        value: "true",
+        type: "query",
+        disabled: true,
+        description: "Return a flat components array instead of decomposition",
+      },
+    ],
   },
 };
 
@@ -105,6 +133,7 @@ const ORDER = [
   "POST /api/v1/sentence",
   "GET /api/v1/kanji",
   "GET /api/v1/kanji/jlpt/:level",
+  "GET /api/v1/kanji/radicals",
   "GET /api/v1/kanji/:kanji/radicals",
 ];
 

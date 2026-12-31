@@ -6,6 +6,7 @@
   "scripts": {
     "start": "pnpm --filter @wanikani/backend start",
     "backend": "pnpm --filter @wanikani/backend start",
-    "backend:dev": "pnpm --filter @wanikani/backend dev"
+    "be:dev": "pnpm --filter @wanikani/backend dev",
+    "sync:bruno": "pnpm --filter @wanikani/backend sync:bruno"
   }
 }

@@ -1,0 +1,5 @@
+{
+  "watch": ["app.js", "api", "controllers", "lib", "startup"],
+  "ext": "js,json",
+  "ignore": ["node_modules/**", "jmdict-simplified/**", "logfile.log"]
+}

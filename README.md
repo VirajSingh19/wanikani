@@ -126,7 +126,10 @@ Expected layout:
     │   │   └── logger.js
     │   ├── startup/
     │   │   ├── index.js
+    │   │   ├── initBrunoCollection.js # Syncs the Bruno collection on startup
     │   │   └── initNlp.js         # Loads/validates NLP data on startup
+    │   ├── scripts/
+    │   │   └── syncBruno.js       # Syncs all API routes to a Bruno collection
     │   ├── .env / .env.example
     │   ├── JmdictFurigana.json
     │   ├── wanikani-extra-radicals.json
@@ -175,6 +178,26 @@ point also works from any working directory:
 ```sh
 node /path/to/WaniKani/apps/backend/app.js
 ```
+
+### Sync the Bruno collection
+
+Set `BRUNO_COLLECTION_PATH` in `apps/backend/.env` to the absolute path of your
+Bruno collection directory (the one containing `opencollection.yml`), then run:
+
+```sh
+pnpm sync:bruno
+```
+
+This discovers all registered routes (`/`, `/health`, and everything under
+`/api`) and writes one request `.yml` file per endpoint into the collection
+root. Existing request files at the collection root that are no longer backed
+by a route are removed; `opencollection.yml`, folders, and environment files are
+left untouched. The request URLs are built from `HOST` and `PORT` in
+`apps/backend/.env`, and known endpoints include example params/bodies.
+
+The same sync also runs automatically when the backend starts (before the NLP
+data finishes initializing). If `BRUNO_COLLECTION_PATH` is unset or does not
+point at a valid Bruno collection, startup logs a warning and continues.
 
 ### API endpoints
 
@@ -308,6 +331,7 @@ returned as:
 | `JMDICT_FURIGANA` | Path to `JmdictFurigana.json` | `JmdictFurigana.json` |
 | `JMDICT_SIMPLIFIED_JSON` | Path to `jmdict-eng-*.json` | Latest `jmdict-eng-*.json` in `apps/backend/` |
 | `JMDICT_SIMPLIFIED_LEVELDB` | Directory for the LevelDB cache | `jmdict-simplified` |
+| `BRUNO_COLLECTION_PATH` | Absolute path to the Bruno collection synced by `pnpm sync:bruno` | unset |
 
 Example:
 

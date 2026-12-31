@@ -1,0 +1,329 @@
+diff --git a/combinatorics.js b/combinatorics.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..2fe2b45a0e713bf07437a5a84ac8fdfd9228bf11
+--- /dev/null
++++ b/combinatorics.js
+@@ -0,0 +1,175 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.numericCartesianProduct = numericCartesianProduct;
++exports.cartesianProduct = cartesianProduct;
++exports.permutations = permutations;
++exports.numericCombinations = numericCombinations;
++exports.combinations = combinations;
++/**
++ * Simple Cartesian product generator.
++ *
++ * Given an N-long array of numbers `lenarr`, where each element representing how many choices are available for that
++ * position, generate all N-long arrays where the `idx`th element runs from 0 to `lenarr[index]`.
++ *
++ * ```ts
++ * for (const x of numericCartesianProduct([2, 3])) { console.log(x); }
++ * ```
++ * generates:
++ * ```
++ * [ 0, 0 ]
++ * [ 1, 0 ]
++ * [ 0, 1 ]
++ * [ 1, 1 ]
++ * [ 0, 2 ]
++ * [ 1, 2 ]
++ * ```
++ *
++ * It might be easier to use the `cartesianProduct` function if you have actual values that each index can take.
++ *
++ * @param lenarr represents how many choices each index position can take
++ */
++function* numericCartesianProduct(lenarr) {
++    let idx = lenarr.map(_ => 0);
++    let carry = 0;
++    while (!carry) {
++        yield idx;
++        carry = 1;
++        for (let i = 0; i < lenarr.length; i++) {
++            idx[i] += carry;
++            if (idx[i] >= lenarr[i]) {
++                idx[i] = 0;
++                carry = 1;
++            }
++            else {
++                carry = 0;
++                break;
++            }
++        }
++    }
++}
++/**
++ * Given N arrays of arbitrary length, match all items from each array with every other item
++ *
++ * That is, generate all N-element arrays.
++ *
++ * Example:
++ * ```ts
++ * for (const c of cartesianProduct<number|string|boolean>(['Paris', 'Tokyo'], [10, 99], [true, false])) {
++ * console.log(c) }
++ * ```
++ * will print:
++ * ```
++ * [ 'Paris', 10, true ]
++ * [ 'Tokyo', 10, true ]
++ * [ 'Paris', 99, true ]
++ * [ 'Tokyo', 99, true ]
++ * [ 'Paris', 10, false ]
++ * [ 'Tokyo', 10, false ]
++ * [ 'Paris', 99, false ]
++ * [ 'Tokyo', 99, false ]
++ * ```
++ */
++function* cartesianProduct(...arrs) {
++    for (const idx of numericCartesianProduct(arrs.map(v => v.length))) {
++        yield idx.map((inner, outer) => arrs[outer][inner]);
++    }
++}
++/**
++ * Given an array of choices, generate all `k`-sized permutations.
++ *
++ * A simple way to think about this is, generate all unique shuffled versions of the choices array.
++ *
++ * But you can ask for a smaller size via `k` (then the "shuffle" analogy isn't accurate).
++ *
++ * Simple example:
++ * ```ts
++ * for (const x of permutations(['a', 'm', 'z'])) { console.log(x); }
++ * ```
++ * generates:
++ * ```
++ * [ 'a', 'm', 'z' ]
++ * [ 'a', 'z', 'm' ]
++ * [ 'm', 'a', 'z' ]
++ * [ 'm', 'z', 'a' ]
++ * [ 'z', 'a', 'm' ]
++ * [ 'z', 'm', 'a' ]
++ * ```
++ *
++ * An example with `k`:
++ * ```ts
++ * for (const x of permutations(['a', 'm', 'z'], 2)) { console.log(x); }
++ * ```
++ * generates:
++ * ```
++ * [ 'a', 'm' ]
++ * [ 'a', 'z' ]
++ * [ 'm', 'a' ]
++ * [ 'm', 'z' ]
++ * [ 'z', 'a' ]
++ * [ 'z', 'm' ]
++ * ```
++ *
++ * The classic math-class way of differentiating permutations from combinations is, for permutations (this function),
++ * the order of the elements in the output is important, so "az" and "za" are both here. Therefore this generator is
++ * longer than combinations.
++ *
++ * @param choices the input array of all choices
++ * @param k the length of each generated array, by default equal to the length of `choices`
++ */
++function* permutations(choices, k = choices.length, prefix = []) {
++    if (prefix.length === k) {
++        yield prefix;
++    }
++    for (const [i, x] of choices.entries()) {
++        yield* permutations(choices.filter((_, j) => j !== i), k, prefix.concat(x));
++    }
++}
++function* range(start, end) {
++    for (; start <= end; ++start) {
++        yield start;
++    }
++}
++function last(arr) { return arr[arr.length - 1]; }
++function* numericCombinations(n, r, loc = []) {
++    const idx = loc.length;
++    if (idx === r) {
++        yield loc;
++        return;
++    }
++    for (let next of range(idx ? last(loc) + 1 : 0, n - r + idx)) {
++        yield* numericCombinations(n, r, loc.concat(next));
++    }
++}
++/**
++ * Given an array of choices, generate all `r`-sized combinations.
++ *
++ * The output of this generator will be a subset of the output of the `permutations` function, since, for combinations,
++ * order doesn't matter.
++ *
++ * Same example arguments as `permutations`:
++ * ```ts
++ * for (const x of combinations(['a', 'm', 'z'], 3)) { console.log(x); }
++ * ```
++ * generates just a single line of output:
++ * ```
++ * [ 'a', 'm', 'z' ]
++ * ```
++ * (Recall `permutations` returns all shuffled versions of this.) Meanwhile,
++ * ```ts
++ * for (const x of combinations(['a', 'm', 'z'], 2)) { console.log(x); }
++ * ```
++ * generates
++ * ```
++ * [ 'a', 'm' ]
++ * [ 'a', 'z' ]
++ * [ 'm', 'z' ]
++ * ```
++ *
++ * @param choices input array of all choices
++ * @param r how many to take from input choices
++ */
++function* combinations(choices, r) {
++    for (let idxs of numericCombinations(choices.length, r)) {
++        yield idxs.map(i => choices[i]);
++    }
++}
+diff --git a/lemmaVsLiteral.js b/lemmaVsLiteral.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbabc195d37733a8ac273c717f3b288b29c5c393
+--- /dev/null
++++ b/lemmaVsLiteral.js
+@@ -0,0 +1,120 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.lemmaVsLiteral = lemmaVsLiteral;
++const curtiz_utils_1 = require("curtiz-utils");
++const combinatorics_1 = require("./combinatorics");
++const utils_1 = require("./utils");
++const kanjiToKanas = new Map();
++/**
++ * Given
++ * @returns Another lemma that might match the literal better
++ */
++function lemmaVsLiteral({ literal, literalReading, lemmaReading, lemma, jmdictFurigana }) {
++    literal = (0, curtiz_utils_1.kata2hira)(literal);
++    literalReading = (0, curtiz_utils_1.kata2hira)(literalReading);
++    lemmaReading = (0, curtiz_utils_1.kata2hira)(lemmaReading);
++    lemma = (0, curtiz_utils_1.kata2hira)(lemma);
++    let lemmaFuriganaEntries = jmdictFurigana.textToEntry.get(lemma);
++    if (!lemmaFuriganaEntries) {
++        // only reconstruct the furigana using ALL kanji-to-kana mappings JmdictFurigana knows about if
++        // the exact lemma can't be found (this is rare)
++        const furigana = literalAndReadingToFurigana(lemma, lemmaReading, jmdictFurigana);
++        if (furigana) {
++            lemmaFuriganaEntries = [{ furigana, text: lemma, reading: lemmaReading }];
++        }
++    }
++    if (!lemmaFuriganaEntries) {
++        return;
++    }
++    const readingsPrefix = literalReading.slice(0, (0, utils_1.longestCommonPrefix)(literalReading, lemmaReading));
++    if (readingsPrefix === '') {
++        return;
++    }
++    // we know that readings overlap in the beginning, at least a little, and we have furigana for the lemma
++    for (const entry of lemmaFuriganaEntries) {
++        const rebuiltLemma = furiganaToStringUntilReading(entry.furigana, readingsPrefix);
++        const rebuiltLiteralFurigana = literalAndReadingToFurigana(literal, literalReading, jmdictFurigana);
++        if (!rebuiltLiteralFurigana) {
++            continue;
++        }
++        const rebuiltLiteral = furiganaToStringUntilReading(rebuiltLiteralFurigana, readingsPrefix);
++        if (rebuiltLemma && rebuiltLiteral) {
++            return rebuiltLiteral + lemma.slice(rebuiltLemma.length);
++        }
++    }
++}
++/**
++ * Given an array of Furigana (string or ruby/rt), and a potentially shorter target reading,
++ * return the substring of the literal (with kanji) and reading (without kanji) that matches
++ * the target.
++ * @returns
++ */
++function furiganaToStringUntilReading(furigana, targetReading) {
++    // replace multi-kana strings in the Furigana array with single characters
++    furigana = furigana.flatMap((f) => typeof f === 'string' ? f.split('') : f);
++    let currentReading = '';
++    let currentText = '';
++    for (const f of furigana) {
++        if (typeof f === 'string') {
++            currentReading = currentReading + f;
++            currentText = currentText + (0, curtiz_utils_1.kata2hira)(f);
++        }
++        else {
++            currentReading = currentReading + (0, curtiz_utils_1.kata2hira)(f.rt);
++            currentText = currentText + f.ruby;
++        }
++        // flaw 2: assume the overlap never ends "mid-kanji"
++        if (currentReading === targetReading) {
++            // found it
++            return currentText;
++        }
++        else if (currentReading.length >= targetReading.length) {
++            // didn't find anything
++            return undefined;
++        }
++    }
++}
++function literalAndReadingToFurigana(literal, reading, jmdictFurigana) {
++    setup(jmdictFurigana);
++    const readingInHiragana = (0, curtiz_utils_1.kata2hira)(reading);
++    const literalKanjis = Array.from(Array(literal.length), (_, n) => ({ n, kanji: literal[n] })).filter(({ kanji }) => (0, curtiz_utils_1.hasKanji)(kanji));
++    // flaw 1: it's possible that this is a 2 or 3-unit kanji whose individual pieces won't be in jmdictfurigana
++    const possibleReadings = literalKanjis.map(({ kanji }) => { var _a; return Array.from((_a = kanjiToKanas.get(kanji)) !== null && _a !== void 0 ? _a : []); });
++    for (const group of (0, combinatorics_1.cartesianProduct)(...possibleReadings)) {
++        // replace kanji in `literal` with proposed hiragana
++        const proposed = literal.split('');
++        for (let [idx, thisReading] of group.entries()) {
++            proposed.splice(literalKanjis[idx].n, 1, thisReading);
++        }
++        // here's the proposed way to read the literal
++        const proposedReading = proposed.join('');
++        if ((0, curtiz_utils_1.kata2hira)(proposedReading) === readingInHiragana) {
++            // found it!
++            const furiganas = proposed;
++            for (let [idx, thisReading] of group.entries()) {
++                furiganas[literalKanjis[idx].n] = { ruby: literalKanjis[idx].kanji, rt: thisReading };
++            }
++            return furiganas;
++        }
++    }
++    return undefined;
++}
++function setup(jmdictFurigana) {
++    var _a;
++    if (kanjiToKanas.size > 0)
++        return;
++    for (const es of jmdictFurigana.textToEntry.values()) {
++        for (const e of es) {
++            for (const f of e.furigana) {
++                if (typeof f === 'object') {
++                    if (kanjiToKanas.has(f.ruby)) {
++                        (_a = kanjiToKanas.get(f.ruby)) === null || _a === void 0 ? void 0 : _a.add(f.rt);
++                    }
++                    else {
++                        kanjiToKanas.set(f.ruby, new Set([f.rt]));
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/utils.js b/utils.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..b72d093f47260151eb3a9f755c1634ae70196f70
+--- /dev/null
++++ b/utils.js
+@@ -0,0 +1,16 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.longestCommonPrefix = longestCommonPrefix;
++/**
++ * `a.slice(0, longestCommonPrefix(a,b))` will be the common prefix
++ */
++function longestCommonPrefix(a, b) {
++    const end = Math.min(a.length, b.length);
++    let i = 0;
++    for (; i < end; i++) {
++        if (a[i] !== b[i]) {
++            return i;
++        }
++    }
++    return i + 1;
++}

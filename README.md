@@ -1,17 +1,30 @@
 # WaniKani — Curtiz Japanese NLP Example
 
 A minimal Node.js project that analyzes Japanese sentences with
-[`curtiz-japanese-nlp`](https://github.com/fasiha/curtiz-japanese-nlp).
+[`curtiz-japanese-nlp`](https://github.com/fasiha/curtiz-japanese-nlp),
+organized as a pnpm workspace:
 
-The Express API is structured using an Express boilerplate layout (`app.js`,
-auto-loaded `api/routes`, `controllers`, `lib`, and `startup`) and exposes
-`curtiz.handleSentence()` over HTTP, returning the full analysis (morphemes,
-bunsetsu/dependency parsing, furigana, dictionary hits, kanji info, etc.).
+```text
+.
+├── apps/
+│   ├── backend/   # Express Japanese NLP API
+│   ├── web/       # empty placeholder app
+│   └── mobile/    # empty placeholder app
+├── patches/       # pnpm patches applied to dependencies
+├── pnpm-workspace.yaml
+└── package.json
+```
+
+The backend Express API lives in `apps/backend` and is structured using an
+Express boilerplate layout (`app.js`, auto-loaded `api/routes`, `controllers`,
+`lib`, and `startup`). It exposes `curtiz.handleSentence()` over HTTP, returning
+the full analysis (morphemes, bunsetsu/dependency parsing, furigana, dictionary
+hits, kanji info, etc.).
 
 ## Prerequisites
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) (tested with Node 22) and npm
+- [Node.js](https://nodejs.org/) (tested with Node 22) and [pnpm](https://pnpm.io/)
 - [MeCab](https://taku910.github.io/mecab/) with [UniDic](https://clrd.ninjal.ac.jp/unidic/)
 - [J.DepP](https://www.tkl.iis.u-tokyo.ac.jp/~ynaga/jdepp/) available as `jdepp` on your `PATH`
 
@@ -51,28 +64,32 @@ echo 'それは昨日のことちゃった' | jdepp
 
 ## Install Node dependencies
 
-From the project root:
+From the workspace root:
 
 ```sh
-npm install
+pnpm install
 ```
 
-This installs `curtiz-japanese-nlp`, Express, CORS, AJV, Lodash, Winston,
-dotenv, and their dependencies.
+This installs the backend's dependencies (`curtiz-japanese-nlp`, Express, CORS,
+AJV, Lodash, Winston, dotenv, and their dependencies) for all workspace apps
+from a single lockfile. `pnpm-workspace.yaml` allows the `leveldown` native build
+and applies the `patches/curtiz-japanese-nlp@3.0.0.patch` patch (adds compiled
+`lemmaVsLiteral.js`, `combinatorics.js`, and `utils.js` that are missing from
+the upstream package tarball).
 
 ## Required data files
 
-`curtiz-japanese-nlp` expects these files in the project root (paths are
-resolved relative to the project root because `app.js` and `lib/japanese.js`
-change into the project directory before loading the package):
+`curtiz-japanese-nlp` expects these files in `apps/backend/` (paths are
+resolved relative to the backend directory because `app.js` and
+`lib/japanese.js` change into it before loading the package):
 
 1. **JMdict-Simplified** — download `jmdict-eng-*.json` from the
    [JMdict-Simplified releases](https://github.com/scriptin/jmdict-simplified/releases)
-   and place it here as `jmdict-eng-3.6.2.json` (any `jmdict-eng-*.json`
-   works; the lexicographically latest one is used).
+   and place it in `apps/backend/` as `jmdict-eng-3.6.2.json` (any
+   `jmdict-eng-*.json` works; the lexicographically latest one is used).
 2. **JMdict-Furigana** — download `JmdictFurigana.json.gz` from the
    [JmdictFurigana releases](https://github.com/Doublevil/JmdictFurigana/releases),
-   unzip it, and place `JmdictFurigana.json` in the project root.
+   unzip it, and place `JmdictFurigana.json` in `apps/backend/`.
 3. **KANJIDIC2** — `kanjidic2.xml.gz` from the
    [KANJIDIC Project](http://www.edrdg.org/wiki/index.php/KANJIDIC_Project).
    This file is already included in the repository.
@@ -81,35 +98,45 @@ Expected layout:
 
 ```text
 .
-├── app.js                         # Express app entry point
-├── api/
-│   ├── app.js                     # Auto-loads route files
-│   └── routes/v1/
-│       ├── sentence/get.js        # GET  /api/v1/sentence/:sentence
-│       ├── sentence/post.js       # POST /api/v1/sentence
-│       └── kanji/radicals/get.js  # GET  /api/v1/kanji/:kanji/radicals
-├── controllers/
-│   ├── Controller.js
-│   ├── JapaneseController.js
-│   └── KanjiController.js
-├── lib/
-│   ├── japanese.js                # Curtiz/KANJIDIC data + NLP helpers
-│   ├── routeUtil.js               # AJV validation + response helper
-│   ├── response.js
-│   ├── errorHandler.js
-│   ├── ApiError.js
-│   ├── addFormat.js
-│   └── logger.js
-├── startup/
-│   ├── index.js
-│   └── initNlp.js                 # Loads/validates NLP data on startup
-├── .env / .env.example
-├── JmdictFurigana.json
-├── wanikani-extra-radicals.json
-├── jmdict-eng-3.6.2.json
-├── kanjidic2.xml.gz
-├── node_modules/
-└── jmdict-simplified/             # generated automatically on first run
+├── package.json                   # Workspace root scripts
+├── pnpm-workspace.yaml            # Workspace config (apps/*)
+├── pnpm-lock.yaml
+├── patches/
+│   └── curtiz-japanese-nlp@3.0.0.patch
+└── apps/
+    ├── backend/
+    │   ├── app.js                 # Express app entry point
+    │   ├── api/
+    │   │   ├── app.js             # Auto-loads route files
+    │   │   └── routes/v1/
+    │   │       ├── sentence/get.js        # GET  /api/v1/sentence/:sentence
+    │   │       ├── sentence/post.js       # POST /api/v1/sentence
+    │   │       └── kanji/radicals/get.js  # GET  /api/v1/kanji/:kanji/radicals
+    │   ├── controllers/
+    │   │   ├── Controller.js
+    │   │   ├── JapaneseController.js
+    │   │   └── KanjiController.js
+    │   ├── lib/
+    │   │   ├── japanese.js        # Curtiz/KANJIDIC data + NLP helpers
+    │   │   ├── routeUtil.js       # AJV validation + response helper
+    │   │   ├── response.js
+    │   │   ├── errorHandler.js
+    │   │   ├── ApiError.js
+    │   │   ├── addFormat.js
+    │   │   └── logger.js
+    │   ├── startup/
+    │   │   ├── index.js
+    │   │   └── initNlp.js         # Loads/validates NLP data on startup
+    │   ├── .env / .env.example
+    │   ├── JmdictFurigana.json
+    │   ├── wanikani-extra-radicals.json
+    │   ├── jmdict-eng-3.6.2.json
+    │   ├── kanjidic2.xml.gz
+    │   └── jmdict-simplified/     # generated automatically on first run
+    ├── web/
+    │   └── package.json           # placeholder app
+    └── mobile/
+        └── package.json           # placeholder app
 ```
 
 On the first run, `curtiz-japanese-nlp` builds a LevelDB cache in
@@ -122,22 +149,30 @@ files are not meant to be committed.
 Copy/configure `.env` if needed:
 
 ```sh
-cp .env.example .env
+cp apps/backend/.env.example apps/backend/.env
 ```
 
-Then start the server:
+Then start the backend from the workspace root:
 
 ```sh
-npm start
+pnpm start
 # or
-node app.js
+npm start
+# or directly
+pnpm --filter @wanikani/backend start
 ```
 
-The server listens on `http://127.0.0.1:3000` by default. It works from any
-working directory:
+For auto-restart during development:
 
 ```sh
-node /path/to/WaniKani/app.js
+pnpm backend:dev
+```
+
+The server listens on `http://127.0.0.1:3000` by default. The backend entry
+point also works from any working directory:
+
+```sh
+node /path/to/WaniKani/apps/backend/app.js
 ```
 
 ### API endpoints
@@ -226,26 +261,27 @@ returned as:
 
 ### Optional environment variables
 
-`.env` is loaded automatically from the project root (see `.env.example`).
+`.env` is loaded automatically from `apps/backend/` (see
+`apps/backend/.env.example`).
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `PORT` | HTTP server port | `3000` |
 | `HOST` | HTTP server bind address | `127.0.0.1` |
 | `JMDICT_FURIGANA` | Path to `JmdictFurigana.json` | `JmdictFurigana.json` |
-| `JMDICT_SIMPLIFIED_JSON` | Path to `jmdict-eng-*.json` | Latest `jmdict-eng-*.json` in the project root |
+| `JMDICT_SIMPLIFIED_JSON` | Path to `jmdict-eng-*.json` | Latest `jmdict-eng-*.json` in `apps/backend/` |
 | `JMDICT_SIMPLIFIED_LEVELDB` | Directory for the LevelDB cache | `jmdict-simplified` |
 
 Example:
 
 ```sh
-PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json npm start
+PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json pnpm start
 ```
 
 ## Troubleshooting
 
 - **`Kanjidic2 missing`** — `kanjidic2.xml.gz` is not in the directory where
-  the package is looking. Make sure it exists in the project root.
+  the package is looking. Make sure it exists in `apps/backend/`.
 - **`Unable to find jmdict-eng-...json` / JMdict-Furigana download
   instructions** — one of the required data files above is missing or
   improperly named.
@@ -256,7 +292,8 @@ PORT=8080 JMDICT_SIMPLIFIED_JSON=./jmdict-eng-3.6.2.json npm start
   database at a time. Wait for the other server process to finish/stop, then
   retry.
 - **First run appears to hang after printing `... entries written`** — it is
-  building the `jmdict-simplified/` cache during startup. Let it finish;
-  subsequent runs are fast.
+  building the `apps/backend/jmdict-simplified/` cache during startup. Let it
+  finish; subsequent runs are fast.
 - **Cache seems corrupted** — stop any running process, delete the
-  `jmdict-simplified/` directory, and rerun `npm start` to rebuild it.
+  `apps/backend/jmdict-simplified/` directory, and rerun `pnpm start` to
+  rebuild it.

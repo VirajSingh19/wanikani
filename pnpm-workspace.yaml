@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+allowBuilds:
+  leveldown: true
+blockExoticSubdeps: false
+patchedDependencies:
+  curtiz-japanese-nlp@3.0.0: patches/curtiz-japanese-nlp@3.0.0.patch

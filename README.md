@@ -138,6 +138,42 @@ Request body fields:
 curl 'http://127.0.0.1:3000/api/v1/sentence/%E3%81%9D%E3%82%8C%E3%81%AF%E6%98%A8%E6%97%A5%E3%81%AE%E3%81%93%E3%81%A8%E3%81%A1%E3%82%83%E3%81%A3%E3%81%9F'
 ```
 
+**Break a kanji into radicals/components**
+
+```sh
+curl 'http://127.0.0.1:3000/api/v1/kanji/%E8%AA%9E/radicals'   # 語
+curl 'http://127.0.0.1:3000/api/v1/kanji/%E7%A7%81/radicals'   # 私
+```
+
+Response:
+
+```json
+{
+  "kanji": "私",
+  "decomposition": {
+    "character": "私",
+    "meaning": "private; I; me",
+    "components": [
+      { "character": "禾", "meaning": "grain", "components": [] },
+      { "character": "ム", "meaning": "katakana MU", "components": [] }
+    ]
+  },
+  "radicals": [
+    { "character": "禾", "meaning": "grain" },
+    { "character": "ム", "meaning": "katakana MU" }
+  ]
+}
+```
+
+This uses the WaniKani component graph bundled with `curtiz-japanese-nlp`
+(~2,055 kanji). It returns a nested decomposition tree with English meanings
+for every node, plus a flattened list of terminal components/radicals. Meanings
+come from `kanjidic2.xml.gz`, supplemented by `wanikani-extra-radicals.json`
+(from [fasiha/obsidian-japanese-quizzer](https://github.com/fasiha/obsidian-japanese-quizzer))
+for WaniKani radicals not present in KANJIDIC2. Unknown kanji return `404`.
+Note that this is a component decomposition, not the traditional 214 Kangxi
+radical number.
+
 Responses are JSON. Validation errors return `400` with
 `{ "error": "..." }`, and unknown routes return `404`.
 

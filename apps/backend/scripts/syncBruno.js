@@ -94,6 +94,58 @@ const ENDPOINT_METADATA = {
   "GET /api/v1/kanji/radicals": {
     file: "kanji-radicals-list.yml",
     name: "List Kangxi radicals",
+    params: [
+      {
+        name: "include",
+        value: "full",
+        type: "query",
+        disabled: true,
+        description:
+          "Comma-separated extra fields: full (or reading, strokes, variants, examples, description, stats, url)",
+      },
+      {
+        name: "q",
+        value: "water",
+        type: "query",
+        disabled: true,
+        description: "Case-insensitive search across character, meaning, reading, description and variants",
+      },
+      {
+        name: "strokes",
+        value: "4",
+        type: "query",
+        disabled: true,
+        description: "Exact stroke count filter",
+      },
+      {
+        name: "minStrokes",
+        value: "1",
+        type: "query",
+        disabled: true,
+        description: "Minimum stroke count filter",
+      },
+      {
+        name: "maxStrokes",
+        value: "6",
+        type: "query",
+        disabled: true,
+        description: "Maximum stroke count filter",
+      },
+      {
+        name: "limit",
+        value: "10",
+        type: "query",
+        disabled: true,
+        description: "Maximum number of radicals to return",
+      },
+      {
+        name: "offset",
+        value: "0",
+        type: "query",
+        disabled: true,
+        description: "Number of matching radicals to skip",
+      },
+    ],
   },
   "GET /api/v1/kanji/:kanji/radicals": {
     file: "kanji-radicals.yml",

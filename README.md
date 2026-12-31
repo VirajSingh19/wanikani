@@ -120,7 +120,7 @@ Expected layout:
     │   ├── lib/
     │   │   ├── japanese.js        # Curtiz/KANJIDIC data + NLP helpers
     │   │   ├── jlptKanji.js       # JLPT kanji dataset loader
-    │   │   ├── kangxiRadicals.js  # Kangxi radical list loader
+    │   │   ├── kangxiRadicals.js  # Kangxi radical enrichment, search & usage stats
     │   │   ├── kanjiRadicals.js   # Kangxi variants + IDS structure parser
     │   │   ├── routeUtil.js       # AJV validation + response helper
     │   │   ├── response.js
@@ -276,10 +276,14 @@ return `400`.
 
 ```sh
 curl 'http://127.0.0.1:3000/api/v1/kanji/radicals'
+curl 'http://127.0.0.1:3000/api/v1/kanji/radicals?include=full'
+curl 'http://127.0.0.1:3000/api/v1/kanji/radicals?q=water&strokes=4'
+curl 'http://127.0.0.1:3000/api/v1/kanji/radicals?include=variants,stats&limit=10&offset=0'
 ```
 
 Returns the standard envelope with `result` an array of all 214 traditional
-Kangxi radicals ordered by their canonical number. Each entry contains:
+Kangxi radicals ordered by their canonical number. By default each entry
+contains the compact fields:
 
 ```json
 {
@@ -289,10 +293,96 @@ Kangxi radicals ordered by their canonical number. Each entry contains:
 }
 ```
 
+Query options:
+
+| Option | Description |
+| --- | --- |
+| `include` | Comma-separated extra fields: `reading`, `strokes`, `variants`, `examples`, `description`, `stats`, `url`. Use `full` (or `all`) to include all of them. |
+| `q` | Case-insensitive search across the radical character, meaning, reading, description, variants and variant nicknames. |
+| `strokes` | Exact stroke-count filter. |
+| `minStrokes` / `maxStrokes` | Minimum/maximum stroke-count filters. `minStrokes` must be ≤ `maxStrokes`. |
+| `limit` / `offset` | Pagination over the filtered list. |
+
+The response includes `X-Total-Count` (total matching radicals before
+pagination), `X-Returned-Count`, `X-Limit`, and `X-Offset` headers.
+
+`include=full` returns the full explainable record for each radical, for
+example:
+
+```json
+{
+  "number": 85,
+  "character": "水",
+  "meaning": "water",
+  "reading": "みず",
+  "strokes": 4,
+  "description": "Flowing water. Left form 氵 (さんずい) appears in hundreds of water-related kanji. 海 (sea). 酒 (alcohol).",
+  "variants": [
+    {
+      "character": "氵",
+      "position": "left",
+      "nickname": "さんずい"
+    },
+    {
+      "character": "氺",
+      "position": "under/bottom",
+      "positions": ["under", "bottom"],
+      "nickname": "したみず"
+    }
+  ],
+  "examples": [
+    {
+      "kanji": "水",
+      "meanings": ["Water"],
+      "strokes": 4,
+      "grade": 1,
+      "frequency": 223,
+      "jlpt": "N5",
+      "wanikaniLevel": 2
+    }
+  ],
+  "stats": {
+    "usedInKanji": 138,
+    "topKanji": [
+      {
+        "kanji": "決",
+        "meanings": ["Decide", "Fix", "Agree Upon", "Appoint"],
+        "strokes": 7,
+        "grade": 3,
+        "frequency": 71,
+        "jlpt": "N3",
+        "wanikaniLevel": 8
+      }
+    ],
+    "jlptBreakdown": {
+      "N5": 1,
+      "N4": 4,
+      "N3": 20,
+      "N2": 41,
+      "N1": 68
+    },
+    "earliestWanikaniLevel": 2
+  },
+  "url": "/api/v1/kanji/%E6%B0%B4/radicals"
+}
+```
+
+- `variants` are structured with `position` (from IDS component data plus
+  description hints), `positions` when a form appears in multiple positions,
+  and `nickname` (e.g. 氵 → さんずい, 忄 → りっしんべん, 阝 → おおざと/こざとへん).
+- `examples` are the dataset's example kanji enriched with meanings, stroke
+  count, grade, frequency, JLPT level and WaniKani level from `jlpt-kanji.json`.
+- `stats` is derived from the bundled WaniKani component graph (~2,055 kanji):
+  `usedInKanji` counts kanji whose decomposition contains the radical,
+  `topKanji` lists the most frequent of those, `jlptBreakdown` counts them by
+  JLPT level, and `earliestWanikaniLevel` is the lowest WaniKani level where it
+  appears.
+- `url` links to the detailed `GET /api/v1/kanji/:kanji/radicals` endpoint for
+  that radical glyph.
+
 The dataset is bundled at `apps/backend/kangxi-radicals.json` from the
 [KanjiTest.Online radicals dataset](https://kanjitest.online/api/radicals.json)
-(MIT license). It also stores readings, stroke counts, variants, examples, and
-short descriptions used by the enriched kanji radicals endpoint.
+(MIT license). Invalid query parameters return `400`.
 
 **Break a kanji into radicals/components**
 

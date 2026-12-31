@@ -7,6 +7,9 @@
     "start": "pnpm --filter @wanikani/backend start",
     "backend": "pnpm --filter @wanikani/backend start",
     "be:dev": "pnpm --filter @wanikani/backend dev",
+    "web:dev": "pnpm --filter @wanikani/web dev",
+    "web:build": "pnpm --filter @wanikani/web build",
+    "web:start": "pnpm --filter @wanikani/web start",
     "sync:bruno": "pnpm --filter @wanikani/backend sync:bruno"
   }
 }

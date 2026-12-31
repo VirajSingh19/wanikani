@@ -8,7 +8,7 @@ organized as a pnpm workspace:
 .
 ├── apps/
 │   ├── backend/   # Express Japanese NLP API
-│   ├── web/       # empty placeholder app
+│   ├── web/       # Next.js (App Router) web app boilerplate
 │   └── mobile/    # empty placeholder app
 ├── patches/       # pnpm patches applied to dependencies
 ├── pnpm-workspace.yaml
@@ -144,7 +144,12 @@ Expected layout:
     │   ├── kanjidic2.xml.gz
     │   └── jmdict-simplified/     # generated automatically on first run
     ├── web/
-    │   └── package.json           # placeholder app
+    │   ├── src/app/               # Next.js App Router (layout, page, globals.css)
+    │   ├── cloudflare.config.ts   # Cloudflare Worker config (vinext)
+    │   ├── next.config.ts
+    │   ├── vite.config.ts
+    │   ├── package.json
+    │   └── README.md
     └── mobile/
         └── package.json           # placeholder app
 ```
@@ -177,6 +182,26 @@ For auto-restart during development:
 ```sh
 pnpm backend:dev
 ```
+
+### Run the web app
+
+The `apps/web` Next.js (App Router) boilerplate uses the same Next.js 16,
+Tailwind CSS 4, and vinext/Cloudflare setup as the Nishant app. It runs on port
+`3001` so it does not clash with the backend on `3000`.
+
+```sh
+pnpm web:dev     # start the web dev server at http://localhost:3001
+pnpm web:build   # production build
+pnpm web:start   # preview the production build
+```
+
+See `apps/web/README.md` for details.
+
+**Web API endpoints used by the starter page**
+
+- `GET http://127.0.0.1:3000/api/v1/kanji`
+- `GET http://127.0.0.1:3000/api/v1/kanji/radicals`
+- `GET http://127.0.0.1:3000/health`
 
 The server listens on `http://127.0.0.1:3000` by default. The backend entry
 point also works from any working directory:

@@ -1,27 +1,19 @@
-const stack = ["Next.js 16", "React 19", "Tailwind CSS 4", "vinext"];
+import Link from "next/link";
 
-const initialLinks = [
-  {
-    label: "Kanji list",
-    href: "http://127.0.0.1:3000/api/v1/kanji",
-    description: "Browse the JLPT N1–N5 kanji dataset.",
-  },
-  {
-    label: "Kangxi radicals",
-    href: "http://127.0.0.1:3000/api/v1/kanji/radicals",
-    description: "Fetch all 214 traditional radicals with meanings.",
-  },
-  {
-    label: "Backend health",
-    href: "http://127.0.0.1:3000/health",
-    description: "Check that the Express NLP API is running.",
-  },
-];
+const stack = ["Next.js 16", "React 19", "Tailwind CSS 4", "vinext"];
 
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-6 py-16 sm:px-10">
       <div className="animate-fade-up">
+        <div className="flex justify-end">
+          <Link
+            href="/signin"
+            className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-300 transition hover:bg-emerald-400/20"
+          >
+            Sign in
+          </Link>
+        </div>
         <span className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium tracking-wide text-emerald-300">
           Next.js App Router boilerplate
         </span>
@@ -86,29 +78,6 @@ export default function Home() {
         </article>
       </section>
 
-      <section className="mt-10">
-        <h2 className="text-sm font-medium uppercase tracking-widest text-slate-500">
-          Backend endpoints
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {initialLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              target="_blank"
-              rel="noreferrer"
-              className="group rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 transition-colors hover:border-emerald-400/40 hover:bg-slate-900/70"
-            >
-              <span className="text-sm font-medium text-slate-200 group-hover:text-emerald-300">
-                {link.label} →
-              </span>
-              <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                {link.description}
-              </p>
-            </a>
-          ))}
-        </div>
-      </section>
     </main>
   );
 }

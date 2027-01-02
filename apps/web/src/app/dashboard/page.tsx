@@ -32,12 +32,35 @@ export default function DashboardPage() {
 
     async function requireGoogleSession() {
       const supabase = getSupabaseBrowserClient();
-      const { data } = await supabase.auth.getUser();
+      const { data, error: userError } = await supabase.auth.getUser();
 
       if (!active) return;
 
-      if (!data.user) {
+      if (userError || !data.user) {
         router.replace("/signin");
+        return;
+      }
+
+      if (!data.user.email) {
+        await supabase.auth.signOut();
+        router.replace("/signin");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("name,onboarding_completed")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (
+        profileError ||
+        !profile?.name?.trim() ||
+        !profile.onboarding_completed
+      ) {
+        router.replace("/onboarding");
         return;
       }
 

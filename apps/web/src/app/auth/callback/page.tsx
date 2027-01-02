@@ -24,7 +24,23 @@ export default function AuthCallbackPage() {
           await supabase.auth.exchangeCodeForSession(code);
 
         if (exchangeError) throw exchangeError;
-        if (active) router.replace("/dashboard");
+
+        const { data: userData, error: userError } =
+          await supabase.auth.getUser();
+
+        if (userError) throw userError;
+        if (!userData.user?.email) {
+          throw new Error("Google did not provide an email address.");
+        }
+
+        const googleName =
+          userData.user.user_metadata.full_name ||
+          userData.user.user_metadata.name ||
+          userData.user.user_metadata.given_name;
+
+        if (active) {
+          router.replace(googleName ? "/dashboard" : "/onboarding");
+        }
       } catch (callbackError) {
         if (!active) return;
         setError(
